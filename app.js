@@ -31,7 +31,7 @@ app.get('/', (req, res) => {
   res.send(`<!DOCTYPE html><html><head><title>Task Board</title>
 <style>body{font-family:Arial;max-width:640px;margin:50px auto;background:#f4f6fb}li{background:#fff;margin:8px 0;padding:12px;border-radius:8px;list-style:none}
 .done{text-decoration:line-through;color:#888}a{color:#2563eb;margin-left:10px}input{padding:8px;width:70%}button{padding:8px 16px}</style></head>
-<body><h1>${TEAM} Task Board</h1><p>Version: <b>${VERSION}</b> | Pod: ${os.hostname()}</p>
+<body><h1>${TEAM} Task Board</h1><h3>${tasks.filter(t => !t.done).length} open tasks</h3><p>Version: <b>${VERSION}</b> | Pod: ${os.hostname()}</p>
 <form method="post" action="/tasks"><input name="text" placeholder="New task"> <button>Add</button></form><ul>${rows}</ul>
 <footer style="color:#777">Made by Paavan Gupta (2547238)</footer></body></html>`);
 });
