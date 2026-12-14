@@ -1,0 +1,17 @@
+groups:
+  - name: taskboard
+    rules:
+      - alert: TaskBoardDown
+        expr: absent(up{job="taskboard"} == 1)
+        for: 20s
+        labels: { severity: critical }
+        annotations:
+          summary: "Task Board app is down"
+          description: "Prometheus can't scrape any healthy taskboard pod."
+      - alert: TaskBoardHighErrorRate
+        expr: sum(rate(http_requests_total{job="taskboard",status=~"5.."}[1m])) > 0.5
+        for: 30s
+        labels: { severity: warning }
+        annotations:
+          summary: "Task Board is returning 5xx errors"
+          description: "More than 0.5 errors per second for 30s."

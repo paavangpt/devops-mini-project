@@ -1,0 +1,21 @@
+{
+  "title": "Task Board Monitoring",
+  "uid": "taskboard",
+  "refresh": "10s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    { "type": "stat", "title": "Pods up", "gridPos": {"x":0,"y":0,"w":6,"h":8},
+      "targets": [{ "expr": "count(up{job=\"taskboard\"} == 1) or vector(0)", "refId": "A" }] },
+    { "type": "timeseries", "title": "Request rate (req/s)", "gridPos": {"x":6,"y":0,"w":12,"h":8},
+      "targets": [{ "expr": "sum(rate(http_requests_total{job=\"taskboard\"}[1m]))", "legendFormat": "requests/s", "refId": "A" }] },
+    { "type": "stat", "title": "Open tasks", "gridPos": {"x":18,"y":0,"w":6,"h":8},
+      "targets": [{ "expr": "max(tasks_open{job=\"taskboard\"})", "refId": "A" }] },
+    { "type": "timeseries", "title": "95th percentile latency (ms)", "gridPos": {"x":0,"y":8,"w":8,"h":9},
+      "targets": [{ "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job=\"taskboard\"}[1m])) by (le)) * 1000", "legendFormat": "p95", "refId": "A" }] },
+    { "type": "timeseries", "title": "CPU usage (cores) per pod", "gridPos": {"x":8,"y":8,"w":8,"h":9},
+      "targets": [{ "expr": "rate(process_cpu_seconds_total{job=\"taskboard\"}[1m])", "legendFormat": "{{pod}}", "refId": "A" }] },
+    { "type": "timeseries", "title": "Memory usage (MB) per pod", "gridPos": {"x":16,"y":8,"w":8,"h":9},
+      "targets": [{ "expr": "process_resident_memory_bytes{job=\"taskboard\"} / 1024 / 1024", "legendFormat": "{{pod}}", "refId": "A" }] }
+  ],
+  "schemaVersion": 39
+}

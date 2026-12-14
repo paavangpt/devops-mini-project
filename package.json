@@ -1,0 +1,15 @@
+{
+  "name": "task-board",
+  "version": "1.0.0",
+  "description": "Simple task board app for the DevOps mini project",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "build": "node --check app.js && echo Build OK",
+    "test": "node --test test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "prom-client": "^15.1.3"
+  }
+}

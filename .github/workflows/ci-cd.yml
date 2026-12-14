@@ -1,0 +1,66 @@
+# CI/CD pipeline for the task board app.
+# CI runs on GitHub's ubuntu runner for every push and PR.
+# CD runs on a self-hosted runner on my Mac (only on main) because the kind cluster only exists locally.
+name: CI-CD
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+env:
+  IMAGE: paavangpt04/devops-mini-project
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm ci
+      - name: Build check
+        run: npm run build
+      - name: Unit tests
+        run: npm test
+      - name: Docker build check
+        run: docker build -t taskboard-ci .
+
+  cd:
+    needs: ci
+    if: github.event_name == 'push'
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: |
+          TAG=build-${GITHUB_RUN_NUMBER}
+          echo "TAG=$TAG" >> $GITHUB_ENV
+          docker build --build-arg APP_VERSION=$TAG -t $IMAGE:$TAG -t $IMAGE:latest .
+
+      - name: Smoke test container
+        run: |
+          docker rm -f taskboard-smoke 2>/dev/null || true
+          docker run -d --name taskboard-smoke -p 3998:3000 $IMAGE:$TAG
+          sleep 3
+          curl -sf http://localhost:3998/health
+          docker rm -f taskboard-smoke
+
+      - name: Push to Docker Hub
+        run: |
+          docker push $IMAGE:$TAG
+          docker push $IMAGE:latest
+
+      - name: Deploy to Kubernetes
+        run: |
+          kubectl config use-context kind-mini
+          kubectl apply -f k8s/
+          kubectl -n taskboard set image deployment/taskboard taskboard=$IMAGE:$TAG
+          kubectl -n taskboard annotate deployment/taskboard kubernetes.io/change-cause="CI/CD deploy $TAG" --overwrite
+          kubectl -n taskboard rollout status deployment/taskboard --timeout=180s
+
+      - name: Verify deployment
+        run: |
+          kubectl -n taskboard get deploy,pods -o wide
+          kubectl -n taskboard run verify-$GITHUB_RUN_NUMBER --rm -i --restart=Never --image=busybox:1.36 -- wget -qO- http://taskboard/health
